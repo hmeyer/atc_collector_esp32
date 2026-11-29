@@ -81,11 +81,13 @@ GDO0 is used, shared by receiver and transmitter (open-drain): the GDO2 line
 
 Somfy RTS blinds (`esphome/somfy_rts.yaml`, one `esphome/somfy_blind.yaml`
 include per blind): the board is an additional RTS remote per blind, with its
-own address (from the MAC) and a rolling code kept in flash. In HA each blind
-is a cover (up / down / stop = "My") plus a *my position* and a *pair* button.
-To pair, hold PROG on the blind's original remote until it jogs, then press
-*pair* in HA; the original remote keeps working. RTS gives no position
-feedback.
+own address (from the MAC and the blind's index) and a rolling code kept in
+flash. The S3 drives 7 blinds. In HA each blind is its own device (so it can
+have its own area) with a cover (up / down / stop = "My") plus *My position*
+and *Pair* buttons. To pair, hold PROG on the blind's original remote until it
+jogs, then press *Pair* in HA; the original remote keeps working. RTS gives no
+position feedback. Don't change a blind's index (that needs re-pairing), and
+don't erase the flash when reinstalling: that resets the rolling codes.
 
 LILYGO TTGO T-Display: display via ESPHome's `T-DISPLAY` preset (SPI 18/19,
 CS 5, DC 16, RST 23), backlight GPIO4 (dimmable), BOOT button GPIO0. The SCD4x
