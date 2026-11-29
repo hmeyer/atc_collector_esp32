@@ -1,12 +1,18 @@
 # One Somfy RTS blind, driven as its own virtual remote. Needs somfy_rts.yaml.
 # Include with:
-#   blind_1: !include {file: somfy_blind.yaml, vars: {id: blind_1, name: Blind, index: 1}}
+#   blind_1: !include {file: somfy_blind.yaml, vars: {id: blind_1, name: Blind 1, index: 1}}
 #
 # Pairing: hold PROG on the blind's original remote until the blind jogs
-# briefly, then press "<name> pair" in HA; the blind jogs again. The original
-# remote keeps working. RTS has no feedback, so the position is unknown.
+# briefly, then press "Pair" on the blind's device in HA; the blind jogs
+# again. The original remote keeps working. RTS has no feedback, so the position is unknown.
+# Each blind is its own device in HA, so it can get its own area.
 # The address is derived from the board's MAC and ${index}, so every board
 # and blind is a distinct remote; the rolling code is kept in flash.
+
+esphome:
+  devices:
+    - id: ${id}_device
+      name: ${name}
 
 globals:
   - id: ${id}_rolling_code
@@ -35,7 +41,9 @@ script:
 cover:
   - platform: template
     id: ${id}
-    name: ${name}
+    device_id: ${id}_device
+    # Unnamed: the cover takes the device's name.
+    name: None
     device_class: blind
     assumed_state: true
     optimistic: true
@@ -50,12 +58,14 @@ cover:
 
 button:
   - platform: template
-    name: ${name} my position
+    device_id: ${id}_device
+    name: My position
     icon: mdi:star
     on_press:
       - script.execute: {id: "${id}_send", command: 0x1, repeats: 2}
   - platform: template
-    name: ${name} pair
+    device_id: ${id}_device
+    name: Pair
     icon: mdi:link-variant
     entity_category: config
     on_press:

@@ -14,7 +14,15 @@ packages:
     file: radio433.yaml
     vars: {cs: GPIO10, sck: GPIO12, mosi: GPIO11, miso: GPIO13, gdo0: GPIO9}
   somfy_rts: !include somfy_rts.yaml
-  blind_1: !include {file: somfy_blind.yaml, vars: {id: blind_1, name: Blind, index: 1}}
+  # One virtual remote per blind. Never change an index: it is part of the
+  # remote address, so the blind would have to be paired again.
+  blind_1: !include {file: somfy_blind.yaml, vars: {id: blind_1, name: Blind 1, index: 1}}
+  blind_2: !include {file: somfy_blind.yaml, vars: {id: blind_2, name: Blind 2, index: 2}}
+  blind_3: !include {file: somfy_blind.yaml, vars: {id: blind_3, name: Blind 3, index: 3}}
+  blind_4: !include {file: somfy_blind.yaml, vars: {id: blind_4, name: Blind 4, index: 4}}
+  blind_5: !include {file: somfy_blind.yaml, vars: {id: blind_5, name: Blind 5, index: 5}}
+  blind_6: !include {file: somfy_blind.yaml, vars: {id: blind_6, name: Blind 6, index: 6}}
+  blind_7: !include {file: somfy_blind.yaml, vars: {id: blind_7, name: Blind 7, index: 7}}
 
 esp32:
   variant: esp32s3
