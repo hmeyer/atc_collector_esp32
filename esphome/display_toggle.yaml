@@ -1,6 +1,8 @@
 # Display on/off for boards with a screen: a "Display" switch in Home
-# Assistant (e.g. for night mode), toggled by the BOOT button. The board
-# file provides the scripts display_on / display_off and ${button_pin}.
+# Assistant (e.g. for night mode), toggled by a short press of the BOOT
+# button (long presses are free for other uses, see co2_calibration.yaml).
+# The board file provides the scripts display_on / display_off and
+# ${button_pin}.
 
 switch:
   - platform: template
@@ -25,5 +27,7 @@ binary_sensor:
       mode:
         input: true
         pullup: true
-    on_press:
-      - switch.toggle: display_switch
+    on_click:
+      max_length: 1s
+      then:
+        - switch.toggle: display_switch
