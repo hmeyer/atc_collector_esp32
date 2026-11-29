@@ -10,6 +10,7 @@ packages:
   display_toggle: !include display_toggle.yaml
   # Header pins 1-13 are free on this board; GPIO3 is a strapping pin.
   co2: !include {file: co2.yaml, vars: {sda: GPIO2, scl: GPIO1}}
+  co2_calibration: !include co2_calibration.yaml
   radio433: !include
     file: radio433.yaml
     vars: {cs: GPIO10, sck: GPIO12, mosi: GPIO11, miso: GPIO13, gdo0: GPIO9}
@@ -30,6 +31,14 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
+
+# Holding BOOT for 3 s starts or cancels the CO2 calibration.
+binary_sensor:
+  - id: !extend boot_button
+    on_press:
+      - script.execute: co2_button_down
+    on_release:
+      - script.execute: co2_button_up
 
 psram:
   mode: octal
@@ -93,7 +102,8 @@ display:
       offset_height: 0
     # Landscape; 90 showed the image upside down on the board.
     rotation: 270
-    update_interval: 1s
+    # 500 ms: blinking reminder and the button-hold countdown.
+    update_interval: 500ms
     lambda: |-
       it.fill(Color::BLACK);
       const bool wifi = id(wifi_rssi).has_state();
@@ -114,8 +124,14 @@ display:
         it.print(110, 70, id(medium), id(red), "Wi-Fi --");
       it.printf(10, 104, id(medium), id(grey), "BLE %.0f/min",
                 id(adverts_per_min).has_state() ? id(adverts_per_min).state : 0.0f);
-      it.printf(10, 138, id(medium), id(grey), "up %.0f min",
-                id(uptime_s).has_state() ? id(uptime_s).state / 60 : 0.0f);
+      // Calibration status or reminder (co2_calibration.yaml), else uptime.
+      const int level = id(co2_cal_level);
+      if (level == 0)
+        it.printf(10, 138, id(medium), id(grey), "up %.0f min",
+                  id(uptime_s).has_state() ? id(uptime_s).state / 60 : 0.0f);
+      else if (level != 4 || millis() / 500 % 2)
+        it.print(10, 138, id(medium), level == 2 ? id(green) : level == 1 ? id(cyan) : id(red),
+                 id(co2_cal_msg).c_str());
 
 script:
   - id: display_on

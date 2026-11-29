@@ -17,6 +17,7 @@ packages:
   common: !include common.yaml
   display_toggle: !include display_toggle.yaml
   co2: !include {file: co2.yaml, vars: {sda: GPIO22, scl: GPIO21}}
+  co2_calibration: !include co2_calibration.yaml
 
 esp32:
   board: esp32dev
@@ -43,7 +44,9 @@ light:
     restore_mode: ALWAYS_ON
     entity_category: config
 
-# What the display shows; BUTTON1 (GPIO35) cycles through it. Device-only,
+# What the display shows; a short press of BUTTON1 (GPIO35) cycles through
+# it. Holding either button for 3 s starts or cancels the CO2 calibration
+# (co2_calibration.yaml). Device-only,
 # not exposed to HA; the choice survives reboots.
 select:
   - platform: template
@@ -65,10 +68,21 @@ binary_sensor:
       # Input-only pin; the board has an external pull-up.
       mode: input
       inverted: true
+    on_click:
+      max_length: 1s
+      then:
+        - select.next:
+            id: co2_mode
+            cycle: true
     on_press:
-      - select.next:
-          id: co2_mode
-          cycle: true
+      - script.execute: co2_button_down
+    on_release:
+      - script.execute: co2_button_up
+  - id: !extend boot_button
+    on_press:
+      - script.execute: co2_button_down
+    on_release:
+      - script.execute: co2_button_up
 
 font:
   - file: "gfonts://Roboto Mono"
@@ -103,7 +117,8 @@ display:
       ignore_strapping_warning: true
     reset_pin: GPIO23
     rotation: 90
-    update_interval: 1s
+    # 500 ms: blinking reminder and the button-hold countdown.
+    update_interval: 500ms
     lambda: |-
       it.fill(Color::BLACK);
       // CO2 in the selected mode, colour-coded: < 1000 ppm good,
@@ -128,9 +143,15 @@ display:
         it.printf(84, 86, id(small), id(cyan), "Wi-Fi %.0f", id(wifi_rssi).state);
       else
         it.print(84, 86, id(small), id(red), "Wi-Fi --");
-      it.printf(4, 110, id(small), id(grey), "BLE %.0f/min  up %.0fm",
-                id(adverts_per_min).has_state() ? id(adverts_per_min).state : 0.0f,
-                id(uptime_s).has_state() ? id(uptime_s).state / 60 : 0.0f);
+      // Calibration status or reminder (co2_calibration.yaml), else stats.
+      const int level = id(co2_cal_level);
+      if (level == 0)
+        it.printf(4, 110, id(small), id(grey), "BLE %.0f/min  up %.0fm",
+                  id(adverts_per_min).has_state() ? id(adverts_per_min).state : 0.0f,
+                  id(uptime_s).has_state() ? id(uptime_s).state / 60 : 0.0f);
+      else if (level != 4 || millis() / 500 % 2)
+        it.print(4, 110, id(small), level == 2 ? id(green) : level == 1 ? id(cyan) : id(red),
+                 id(co2_cal_msg).c_str());
 
 script:
   - id: display_on

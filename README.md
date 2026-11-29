@@ -89,6 +89,24 @@ jogs, then press *Pair* in HA; the original remote keeps working. RTS gives no
 position feedback. Don't change a blind's index (that needs re-pairing), and
 don't erase the flash when reinstalling: that resets the rolling codes.
 
+CO2 calibration (`esphome/co2_calibration.yaml`, S3 and T-Display): automatic
+self-calibration is off, because a sensor in a ventilation outlet or a rarely
+aired room never sees the fresh air it assumes. Instead the display shows a
+red *CALIBRATE CO2* line 90 days after the last calibration, blinking after 97.
+To calibrate:
+
+1. Indoors, hold a button for 3 s (on the T-Display either one) until the
+   display says *Armed: go outside*.
+2. Take the board outside, away from people, roads and chimneys, and leave it.
+   Once the reading has been below 550 ppm and steady for 3 minutes it
+   calibrates to 425 ppm by itself and checks the result: *Calibrated ... OK*
+   or *Calib. failed*.
+3. Holding the button for 3 s again cancels; after 30 minutes without a steady
+   outdoor reading it gives up.
+
+A short press keeps its usual function. HA shows the *CO2 calibration age* in
+days.
+
 LILYGO TTGO T-Display: display via ESPHome's `T-DISPLAY` preset (SPI 18/19,
 CS 5, DC 16, RST 23), backlight GPIO4 (dimmable), BOOT button GPIO0. The SCD4x
 plugs straight into the header row G G 21 22 at the end opposite USB:

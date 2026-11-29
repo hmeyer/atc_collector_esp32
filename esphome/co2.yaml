@@ -15,16 +15,18 @@ sensor:
   # Read at the sensor's own 5 s measurement rate; the averages below are
   # computed from that.
   - platform: scd4x
+    id: scd4x_sensor
     i2c_id: co2_i2c
     co2:
       id: co2_live
       internal: true
     # Berlin; only used for pressure compensation, a few 10 m don't matter.
     altitude_compensation: 40m
-    # Assumes the sensor sees fresh air (~400 ppm) for a few minutes at least
-    # once a week of operation. The calibration history lives in the sensor's
-    # EEPROM and survives power cycles.
-    automatic_self_calibration: true
+    # Off: it assumes fresh air at least once a week, which a sensor in a
+    # ventilation outlet or a rarely aired room never sees. Calibrated by hand
+    # outdoors instead (co2_calibration.yaml); the sensor keeps that in its
+    # EEPROM across power cycles.
+    automatic_self_calibration: false
     update_interval: 5s
   # What Home Assistant gets: the 1-minute average, once a minute.
   - platform: copy
