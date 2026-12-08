@@ -10,9 +10,8 @@
 # calibration, and nobody breathes on the sensor while it calibrates.
 #
 # Automatic self-calibration is off (co2.yaml): the displays show a red
-# reminder ${co2_cal_remind_days} days after the last calibration (counted
-# from the first boot with this firmware), blinking after
-# ${co2_cal_urgent_days} days.
+# reminder until the first calibration, and again ${co2_cal_remind_days} days
+# after the last one, blinking after ${co2_cal_urgent_days} days.
 
 substitutions:
   # Outdoor air, ~2026. Higher next to roads or in a city centre.
@@ -24,16 +23,23 @@ time:
   - platform: homeassistant
     id: ha_time
     on_time_sync:
-      # Start counting at the first boot with manual calibration.
+      # A calibration done before the clock was set gets its date now.
       - lambda: |-
-          if (id(co2_cal_epoch) == 0) id(co2_cal_epoch) = id(ha_time).now().timestamp;
+          if (id(co2_cal_undated)) {
+            id(co2_cal_time) = id(ha_time).now().timestamp;
+            id(co2_cal_undated) = false;
+          }
 
 globals:
-  # Unix time of the last calibration; 0 = no clock yet.
-  - id: co2_cal_epoch
+  # Unix time of the last calibration; 0 = never. (Was co2_cal_time, which
+  # was set at the first boot instead; the new id starts boards at "never".)
+  - id: co2_cal_time
     type: uint32_t
     restore_value: true
     initial_value: "0"
+  - id: co2_cal_undated
+    type: bool
+    initial_value: "false"
   # 0 idle, 1 armed (waiting for fresh air), 2 settling, 3 calibrating and
   # checking, 4 done, 5 failed, 6 cancelled, 7 timed out.
   - id: co2_cal_state
@@ -122,7 +128,10 @@ sensor:
             ESP_LOGI("co2cal", "After calibration: %.0f ppm, %s", mean, ok ? "OK" : "failed");
             if (ok) {
               auto t = id(ha_time).now();
-              if (t.is_valid()) id(co2_cal_epoch) = t.timestamp;
+              if (t.is_valid())
+                id(co2_cal_time) = t.timestamp;
+              else
+                id(co2_cal_undated) = true;
             }
             st = ok ? 4 : 5;
             id(co2_cal_t0) = now;
@@ -137,8 +146,8 @@ sensor:
     update_interval: 1h
     lambda: |-
       auto t = id(ha_time).now();
-      if (!t.is_valid() || id(co2_cal_epoch) == 0) return NAN;
-      return (t.timestamp - (int64_t) id(co2_cal_epoch)) / 86400.0f;
+      if (!t.is_valid() || id(co2_cal_time) == 0) return NAN;
+      return (t.timestamp - (int64_t) id(co2_cal_time)) / 86400.0f;
 
 script:
   # Called by the boards' buttons: a 3 s hold arms, or cancels a running
@@ -222,8 +231,11 @@ interval:
             level = 3;
           } else {
             auto t = id(ha_time).now();
-            if (t.is_valid() && id(co2_cal_epoch) != 0) {
-              const int days = (t.timestamp - (int64_t) id(co2_cal_epoch)) / 86400;
+            if (id(co2_cal_time) == 0 && !id(co2_cal_undated)) {
+              snprintf(msg, sizeof msg, "CALIBRATE CO2 (never)");
+              level = 3;
+            } else if (t.is_valid() && id(co2_cal_time) != 0) {
+              const int days = (t.timestamp - (int64_t) id(co2_cal_time)) / 86400;
               if (days >= ${co2_cal_urgent_days}) {
                 snprintf(msg, sizeof msg, "CALIBRATE NOW (%dd)", days);
                 level = 4;

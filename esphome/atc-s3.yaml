@@ -68,9 +68,12 @@ font:
   - file: "gfonts://Roboto Mono"
     id: medium
     size: 22
-  - file: "gfonts://Roboto Mono@700"
-    id: large
-    size: 40
+  # The CO2 reading: tall, narrow digits so four fill the width.
+  - file: "gfonts://Oswald@700"
+    id: co2_digits
+    size: 148
+    bpp: 4
+    glyphs: "0123456789-"
 
 color:
   - id: grey
@@ -106,32 +109,31 @@ display:
     update_interval: 500ms
     lambda: |-
       it.fill(Color::BLACK);
-      const bool wifi = id(wifi_rssi).has_state();
-      const bool ha = api_is_connected();
-      // CO2, colour-coded: < 1000 ppm good, < 1400 ppm ventilate soon.
+      // The 1-minute average, as large as fits: < 1000 ppm good,
+      // < 1400 ppm ventilate soon. Glyph height 124 px, centred above the
+      // footer.
       if (id(co2).has_state()) {
         const float ppm = id(co2).state;
         const Color c = ppm < 1000 ? id(green) : ppm < 1400 ? id(orange) : id(red);
-        it.printf(10, 6, id(large), c, "%.0f", ppm);
-        it.print(310, 26, id(medium), id(grey), TextAlign::TOP_RIGHT, "ppm CO2");
+        it.printf(160, 134, id(co2_digits), c, TextAlign::BASELINE_CENTER, "%.0f", ppm);
       } else {
-        it.print(10, 6, id(large), id(grey), "CO2 --");
+        it.print(160, 134, id(co2_digits), id(grey), TextAlign::BASELINE_CENTER, "----");
       }
-      it.printf(10, 70, id(medium), ha ? id(green) : id(red), "HA %s", ha ? "OK" : "--");
-      if (wifi)
-        it.printf(110, 70, id(medium), id(cyan), "Wi-Fi %.0f", id(wifi_rssi).state);
-      else
-        it.print(110, 70, id(medium), id(red), "Wi-Fi --");
-      it.printf(10, 104, id(medium), id(grey), "BLE %.0f/min",
-                id(adverts_per_min).has_state() ? id(adverts_per_min).state : 0.0f);
-      // Calibration status or reminder (co2_calibration.yaml), else uptime.
+      // Footer: calibration status or reminder (co2_calibration.yaml); else
+      // the unit, plus a warning only when the connection is down. The
+      // Bluetooth and uptime figures are in HA.
       const int level = id(co2_cal_level);
-      if (level == 0)
-        it.printf(10, 138, id(medium), id(grey), "up %.0f min",
-                  id(uptime_s).has_state() ? id(uptime_s).state / 60 : 0.0f);
-      else if (level != 4 || millis() / 500 % 2)
-        it.print(10, 138, id(medium), level == 2 ? id(green) : level == 1 ? id(cyan) : id(red),
-                 id(co2_cal_msg).c_str());
+      if (level != 0) {
+        if (level != 4 || millis() / 500 % 2)
+          it.print(160, 146, id(medium), level == 2 ? id(green) : level == 1 ? id(cyan) : id(red),
+                   TextAlign::TOP_CENTER, id(co2_cal_msg).c_str());
+      } else {
+        it.print(8, 146, id(medium), id(grey), "ppm \u00b7 1 min");
+        if (!id(wifi_rssi).has_state())
+          it.print(312, 146, id(medium), id(red), TextAlign::TOP_RIGHT, "Wi-Fi --");
+        else if (!api_is_connected())
+          it.print(312, 146, id(medium), id(red), TextAlign::TOP_RIGHT, "HA --");
+      }
 
 script:
   - id: display_on

@@ -92,7 +92,8 @@ don't erase the flash when reinstalling: that resets the rolling codes.
 CO2 calibration (`esphome/co2_calibration.yaml`, S3 and T-Display): automatic
 self-calibration is off, because a sensor in a ventilation outlet or a rarely
 aired room never sees the fresh air it assumes. Instead the display shows a
-red *CALIBRATE CO2* line 90 days after the last calibration, blinking after 97.
+red *CALIBRATE CO2* line until the first calibration and again 90 days after
+the last one, blinking after 97.
 To calibrate:
 
 1. Indoors, hold a button for 3 s (on the T-Display either one) until the
